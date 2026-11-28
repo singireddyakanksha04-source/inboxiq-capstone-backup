@@ -16,7 +16,7 @@
     ai_note: "",
     form: null,          // "category" | "key" while a form is open
     drafts: {},
-    sorting: false,      // an AI sort is running
+    sorting: false,      // an model sort is running
     splitting: null,     // the category being split into subcategories
     subs: {},            // parent -> { items, other } once split
     ai_progress: null,   // { done, total } while it runs
@@ -67,6 +67,7 @@
       if (message.type === "custom:sort") state.sorting = false;
       if (message.type === "sub:split") state.splitting = null;
       if (message.type === "needs:check") state.checking = false;
+      if (message.type === "agents:run" || message.type === "agents:brief") state.agentsRunning = false;
       if (chrome.runtime.lastError) state.error = chrome.runtime.lastError.message;
       else if (reply && reply.error) {
         console.warn("[InboxIQ]", message.type, "failed:", reply.error);
@@ -98,7 +99,7 @@
     state.messages = reply.messages || [];
     state.scanned = reply.scanned || 0;
     state.status = reply.email
-      ? reply.email + " · " + state.scanned + " messages sorted"
+      ? reply.email + " · " + state.scanned + " sorted"
       : "";
     InboxIQ.applyCustom(state, reply);
     if (!state.connected) state.view = undefined;
