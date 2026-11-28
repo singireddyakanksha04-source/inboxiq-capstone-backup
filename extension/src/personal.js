@@ -82,32 +82,81 @@
     return 10000;
   }
 
-  // temperature 0 unless asked: sorting must give the same answer every time.
-  async function ask(key, system, user, temperature) {
+  InboxIQ.waitFor = waitFor;
+
+  // The person's question to Dot goes first. Work they did not just ask for
+  // (sorting, the reply check, agents, the to-do list) waits while Dot is
+  // answering, so it does not use up the minute's tokens under them.
+  InboxIQ.dotActive = 0;
+  InboxIQ.yieldToDot = async function () {
+    for (var waited = 0; InboxIQ.dotActive > 0 && waited < 60000; waited += 250) await InboxIQ.sleep(250);
+  };
+
+  // Groq's free plan also caps tokens per day, separately for each model.
+  // When one model's day is used up it waits many minutes, so the next
+  // model is used straight away instead.
+  InboxIQ.MODELS = [MODEL, "openai/gpt-oss-120b"];
+  InboxIQ.modelOut = {};  // model -> when its daily tokens are back
+
+  function minutes(ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000));
+    return m + (m === 1 ? " minute" : " minutes");
+  }
+
+  // One request to Groq with `body` (no model; it is picked here). Returns
+  // the response; a 429 is retried after Groq's wait (capped) or moved to
+  // the next model. opts: { first, onWait(ms) }.
+  InboxIQ.groqPost = async function (key, body, opts) {
+    opts = opts || {};
     var response;
-    for (var attempt = 0; ; attempt++) {
+    for (var attempt = 0; ; ) {
+      if (!opts.first) await InboxIQ.yieldToDot();
+      var now = Date.now();
+      // opts.models: the order to try them in (Dot's chat starts with the larger one).
+      var model = (opts.models || InboxIQ.MODELS).filter(function (m) { return !(InboxIQ.modelOut[m] > now); })[0];
+      if (!model) {
+        var back = Math.min.apply(null, InboxIQ.MODELS.map(function (m) { return InboxIQ.modelOut[m]; }));
+        throw new Error("Groq's free plan has used up today's limit. Try again in " + minutes(back - now) + ".");
+      }
       try {
         response = await fetch(GROQ, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-          body: JSON.stringify({
-            model: MODEL,
-            temperature: temperature || 0,
-            max_tokens: 1500,
-            reasoning_effort: "low",  // fewer tokens per answer, so fewer busy replies
-            response_format: { type: "json_object" },
-            messages: [
-              { role: "system", content: system },
-              { role: "user", content: user },
-            ],
-          }),
+          body: JSON.stringify(Object.assign({ model: model }, body)),
         });
       } catch (err) {
         throw new Error("The AI is unavailable right now.");
       }
-      if (response.status !== 429 || attempt >= InboxIQ.RETRIES) break;
-      await InboxIQ.sleep(Math.min(waitFor(response) + 500, InboxIQ.MAX_WAIT_MS));
+      if (response.status !== 429) return response;
+      var wait = waitFor(response);
+      var text = "";
+      try { text = await response.clone().text(); } catch (err) { text = ""; }
+      if (wait > InboxIQ.MAX_WAIT_MS || /per day/i.test(text)) {
+        InboxIQ.modelOut[model] = now + Math.max(wait, 60000);
+        continue;
+      }
+      if (attempt >= InboxIQ.RETRIES) return response;
+      attempt += 1;
+      wait = Math.min(wait + 300, InboxIQ.MAX_WAIT_MS);
+      if (opts.onWait) opts.onWait(wait);
+      await InboxIQ.sleep(wait);
+      if (opts.onWait) opts.onWait(0);
     }
+  };
+
+  // temperature 0 unless asked: sorting must give the same answer every time.
+  // first: the person is waiting on this one (a reply draft, Dot's own work).
+  async function ask(key, system, user, temperature, first) {
+    var response = await InboxIQ.groqPost(key, {
+      temperature: temperature || 0,
+      max_tokens: 1500,
+      reasoning_effort: "low",  // fewer tokens per answer, so fewer busy replies
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    }, { first: first });
     if (response.status === 401) throw new Error("The Groq key was rejected. Check it and save it again.");
     if (response.status === 429) throw new Error("The AI is busy (rate limit). Try again in a minute.");
     if (!response.ok) throw new Error("The AI is unavailable right now.");
