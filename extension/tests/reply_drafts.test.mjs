@@ -237,7 +237,7 @@ groqMode = "busy-once";
 sleeps.length = 0;
 r = await draft("18c0aa11bb22cc33");
 check(() => assert.equal(r.draft.text, "Sounds good.", "a busy answer is retried"));
-check(() => assert.deepEqual(sleeps, [4500]));
+check(() => assert.deepEqual(sleeps, [4300]));
 
 r = await draft("18c0aa11bb22cc99");
 check(() => assert.match(r.error, /Gmail said 404/, "an unknown thread is reported"));
