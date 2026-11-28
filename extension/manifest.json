@@ -1,19 +1,27 @@
 {
   "manifest_version": 3,
   "name": "InboxIQ for Gmail",
-  "version": "0.6.0",
-  "description": "Sorts the Gmail inbox into InboxIQ mailboxes - bills, codes, security, promotions and the rest - inside Gmail's own sidebar.",
+  "version": "0.9.11",
+  "description": "Sorts the Gmail inbox into InboxIQ mailboxes - bills, codes, security, promotions and the rest, with Dot, an assistant that watches, reminds, summarizes, charts, keeps your calendar, tasks and contacts, finds Drive files, shows maps and writes email for you.",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "InboxIQ"
+    "default_title": "InboxIQ",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArSRkoREZYLEljWdOZ5SLUQzKoe1CqywWmEPaBHLqJiSSW+ANgzG5P4c8RsAF6kD0odwq+uQLixpKh4uFXRgjsubYjilBNhb/jx0J+tEC8mbMBMnKfou7arg+WmFmqUiPZyhIYT2XaTePLjErMHlywqIDgkxxxn5ftyWIl1uLFigDjQVm9VhpcM/98KEQ983TKZIYooiXWe1c4G/T3i/18Ja/pTbbo0BQWa8+qC/azg90KYT5InrdvhcghnwgDZAv3XHL1lX1oZ42zDPd4P2cX3ySPDNejTIaAcAntk5qy2XWSpQa0krdmwLrRalSMwSSmsJ1ogoGnSyRSeeYr4DOzwIDAQAB",
   "permissions": [
     "identity",
-    "storage"
+    "storage",
+    "alarms",
+    "notifications"
   ],
   "host_permissions": [
     "https://gmail.googleapis.com/",
+    "https://www.googleapis.com/",
+    "https://people.googleapis.com/",
     "https://api.groq.com/"
   ],
   "oauth2": {
@@ -41,11 +49,18 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/panel.css"
+        "src/panel.css",
+        "src/map.html",
+        "src/map.js"
       ],
       "matches": [
         "https://mail.google.com/*"
       ]
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }
