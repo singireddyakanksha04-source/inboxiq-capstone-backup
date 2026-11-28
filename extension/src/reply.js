@@ -130,7 +130,7 @@
   InboxIQ.draftReply = async function (key, email, ownerName, note, previous, style) {
     var redraft = Boolean(InboxIQ.cleanReply(previous));
     var data = await InboxIQ.ask(key, REPLY_SYSTEM, InboxIQ.replyPrompt(email, ownerName, note, previous, style),
-      redraft ? InboxIQ.REDRAFT_TEMPERATURE : 0);
+      redraft ? InboxIQ.REDRAFT_TEMPERATURE : 0, true);
     var text = InboxIQ.cleanReply(data && data.reply);
     if (!text) throw new Error("Couldn't write a reply for this email. Try again.");
     return { text: text, needs_reply: !(data && data.needs_reply === false),
