@@ -168,12 +168,12 @@ r = await send(SPLIT);
 check(() => assert.match(r.error, /busy/));
 check(() => assert.equal(JSON.stringify(storage.inboxiq_subs), before, "a split that fails half way saves nothing"));
 check(() => assert.equal(storage.inboxiq_ai_progress, null));
-check(() => assert.deepEqual(sleeps.slice(-3), [10500, 10500, 10500], "busy is retried 3 times before giving up"));
+check(() => assert.deepEqual(sleeps.slice(-3), [10300, 10300, 10300], "busy is retried 3 times before giving up"));
 groqMode = "busy-once";
 sleeps.length = 0;
 r = await send(SPLIT);
 check(() => assert.equal(r.error, undefined, "one busy answer is waited out"));
-check(() => assert.deepEqual(sleeps, [8000], "waits as long as Groq says, plus a little"));
+check(() => assert.deepEqual(sleeps, [7800], "waits as long as Groq says, plus a little"));
 check(() => assert.deepEqual(counts(r), { interviews: 4, applications: 4, job_alerts: 4, other: 2 }));
 groqMode = "junk-suggest";
 r = await send(SPLIT);
@@ -263,5 +263,12 @@ const tidy = InboxIQ.cleanSubs([{ name: "  Big   deals ", description: " x\n y "
   { name: "General updates", description: "g" }, { name: "Coupons", description: "" }, { name: "Food", description: "f" }]);
 check(() => assert.deepEqual(tidy, [{ id: "big_deals", name: "Big deals", description: "x y" },
   { id: "food", name: "Food", description: "f" }]));
+
+// The heads-up tag, worked out in the page from the line's day.
+const wed = new Date(2026, 10, 25, 21, 58).getTime();
+check(() => assert.equal(InboxIQ.briefTag({ task: { due: "2026-11-25" } }, wed), "Today"));
+check(() => assert.equal(InboxIQ.briefTag({ event: { at: new Date(2026, 10, 26, 12).getTime() } }, wed), "Tomorrow"));
+check(() => assert.equal(InboxIQ.briefTag({ task: { due: "2026-11-20" } }, wed), "Overdue"));
+check(() => assert.equal(InboxIQ.briefTag({ line: "x" }, wed), ""));
 
 console.log(checks + " subcategory checks passed");
